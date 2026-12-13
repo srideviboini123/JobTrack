@@ -1,7 +1,7 @@
 
 const Job = require("../models/Job");
 
-const sendMutationError = (res, error) => {
+const sendApiError = (res, error) => {
     if (error.name === "ValidationError") {
         return res.status(400).json({
             success: false,
@@ -20,10 +20,10 @@ const sendMutationError = (res, error) => {
         });
     }
 
-    console.error("Job application mutation failed:", error);
+    console.error("Unexpected job API error.");
     return res.status(500).json({
         success: false,
-        message: "Unable to save the job application due to a server error."
+        message: "Unable to process the job application due to a server error."
     });
 };
 
@@ -38,7 +38,7 @@ const createJob = async (req, res) => {
             data: job
         });
     } catch (error) {
-        return sendMutationError(res, error);
+        return sendApiError(res, error);
     }
 };
 
@@ -53,10 +53,7 @@ const getAllJobs = async (req, res) => {
             data: jobs
         });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        return sendApiError(res, error);
     }
 };
 
@@ -77,10 +74,7 @@ const getJobById = async (req, res) => {
             data: job
         });
     } catch (error) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return sendApiError(res, error);
     }
 };
 
@@ -106,7 +100,7 @@ const updateJob = async (req, res) => {
             data: job
         });
     } catch (error) {
-        return sendMutationError(res, error);
+        return sendApiError(res, error);
     }
 };
 
@@ -127,10 +121,7 @@ const deleteJob = async (req, res) => {
             message: "Job application deleted successfully"
         });
     } catch (error) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return sendApiError(res, error);
     }
 };
 

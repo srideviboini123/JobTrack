@@ -26,11 +26,16 @@ const PORT = process.env.PORT || 5000;
 
 // Connect database and start server
 const startServer = async () => {
-    await connectDB();
+    try {
+        await connectDB();
 
-    app.listen(PORT, () => {
-        console.log(`JobTrack server running on port ${PORT}`);
-    });
+        app.listen(PORT, () => {
+            console.log(`JobTrack server running on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error(`Server startup failed: ${error.message}`);
+        process.exit(1);
+    }
 };
 
 startServer();
