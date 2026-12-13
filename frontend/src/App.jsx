@@ -16,6 +16,11 @@ const createEmptyFormData = () => ({
     notes: ""
 });
 
+const requestJobs = async () => {
+    const response = await API.get("/jobs");
+    return response.data.data;
+};
+
 function App() {
     const [jobs, setJobs] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -33,8 +38,8 @@ function App() {
     // Fetch job applications
     const fetchJobs = async () => {
         try {
-            const response = await API.get("/jobs");
-            setJobs(response.data.data);
+            const jobs = await requestJobs();
+            setJobs(jobs);
             setError("");
             return true;
         } catch (error) {
@@ -47,7 +52,27 @@ function App() {
     };
 
     useEffect(() => {
-        fetchJobs();
+        let isCurrent = true;
+
+        const loadInitialJobs = async () => {
+            try {
+                const jobs = await requestJobs();
+                if (!isCurrent) return;
+                setJobs(jobs);
+                setError("");
+            } catch (error) {
+                if (!isCurrent) return;
+                setError("Unable to load job applications.");
+                console.error(error);
+            } finally {
+                if (isCurrent) setLoading(false);
+            }
+        };
+
+        void loadInitialJobs();
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     // Handle form input changes
@@ -234,8 +259,16 @@ function App() {
     return (
         <div className="app">
             <header className="header">
-                <h1>JobTrack</h1>
-                <p>Job Application Management System</p>
+                <div className="header-inner">
+                    <div className="brand">
+                        <span className="brand-mark" aria-hidden="true">J</span>
+                        <div>
+                            <h1>JobTrack</h1>
+                            <p>Job Application Management System</p>
+                        </div>
+                    </div>
+                    <span className="header-note">Your career, organized</span>
+                </div>
             </header>
 
             <main className="container">
@@ -243,12 +276,12 @@ function App() {
                     <div>
                         <h2>Dashboard</h2>
                         <p className="subtitle">
-                            Track and manage your job applications
+                            Keep every opportunity moving forward.
                         </p>
                     </div>
 
                     <button
-                        className="add-btn"
+                        className="btn btn-primary"
                         onClick={handleFormToggle}
                         disabled={isSubmitting || deletingJobId !== null}
                     >
@@ -258,7 +291,7 @@ function App() {
 
                 {submitMessage && (
                     <p
-                        className={submitMessage.type === "error" ? "error" : "success"}
+                        className={`notice notice--${submitMessage.type}`}
                         role={submitMessage.type === "error" ? "alert" : "status"}
                     >
                         {submitMessage.text}
@@ -266,101 +299,140 @@ function App() {
                 )}
 
                 {showForm && (
-                    <section className="form-section">
-                        <h2>{editingJobId ? "Edit Job Application" : "Add Job Application"}</h2>
+                    <section className="form-section" aria-labelledby="job-form-title">
+                        <p className="section-eyebrow">
+                            {editingJobId ? "Update your records" : "New opportunity"}
+                        </p>
+                        <h2 id="job-form-title">
+                            {editingJobId ? "Edit Job Application" : "Add Job Application"}
+                        </h2>
 
                         <form onSubmit={handleSubmit}>
                             <div className="form-grid">
-                                <input
-                                    type="text"
-                                    name="companyName"
-                                    placeholder="Company Name *"
-                                    value={formData.companyName}
-                                    onChange={handleChange}
-                                    required
-                                />
+                                <label className="field" htmlFor="company-name">
+                                    <span>Company name *</span>
+                                    <input
+                                        id="company-name"
+                                        type="text"
+                                        name="companyName"
+                                        value={formData.companyName}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </label>
 
-                                <input
-                                    type="text"
-                                    name="jobRole"
-                                    placeholder="Job Role *"
-                                    value={formData.jobRole}
-                                    onChange={handleChange}
-                                    required
-                                />
+                                <label className="field" htmlFor="job-role">
+                                    <span>Job role *</span>
+                                    <input
+                                        id="job-role"
+                                        type="text"
+                                        name="jobRole"
+                                        value={formData.jobRole}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </label>
 
-                                <input
-                                    type="text"
-                                    name="location"
-                                    placeholder="Location"
-                                    value={formData.location}
-                                    onChange={handleChange}
-                                />
+                                <label className="field" htmlFor="location">
+                                    <span>Location</span>
+                                    <input
+                                        id="location"
+                                        type="text"
+                                        name="location"
+                                        value={formData.location}
+                                        onChange={handleChange}
+                                    />
+                                </label>
 
-                                <select
-                                    name="jobType"
-                                    value={formData.jobType}
-                                    onChange={handleChange}
-                                >
-                                    <option>Full-time</option>
-                                    <option>Part-time</option>
-                                    <option>Internship</option>
-                                    <option>Contract</option>
-                                </select>
+                                <label className="field" htmlFor="job-type">
+                                    <span>Job type</span>
+                                    <select
+                                        id="job-type"
+                                        name="jobType"
+                                        value={formData.jobType}
+                                        onChange={handleChange}
+                                    >
+                                        <option>Full-time</option>
+                                        <option>Part-time</option>
+                                        <option>Internship</option>
+                                        <option>Contract</option>
+                                    </select>
+                                </label>
 
-                                <input
-                                    type="text"
-                                    name="experience"
-                                    placeholder="Experience"
-                                    value={formData.experience}
-                                    onChange={handleChange}
-                                />
+                                <label className="field" htmlFor="experience">
+                                    <span>Experience</span>
+                                    <input
+                                        id="experience"
+                                        type="text"
+                                        name="experience"
+                                        value={formData.experience}
+                                        onChange={handleChange}
+                                    />
+                                </label>
 
-                                <input
-                                    type="text"
-                                    name="salary"
-                                    placeholder="Salary (e.g. 3.5 LPA)"
-                                    value={formData.salary}
-                                    onChange={handleChange}
-                                />
+                                <label className="field" htmlFor="salary">
+                                    <span>Salary</span>
+                                    <input
+                                        id="salary"
+                                        type="text"
+                                        name="salary"
+                                        placeholder="e.g. 3.5 LPA"
+                                        value={formData.salary}
+                                        onChange={handleChange}
+                                    />
+                                </label>
 
-                                <input
-                                    type="date"
-                                    name="appliedDate"
-                                    value={formData.appliedDate}
-                                    onChange={handleChange}
-                                />
+                                <label className="field" htmlFor="applied-date">
+                                    <span>Applied date</span>
+                                    <input
+                                        id="applied-date"
+                                        type="date"
+                                        name="appliedDate"
+                                        value={formData.appliedDate}
+                                        onChange={handleChange}
+                                    />
+                                </label>
 
-                                <select
-                                    name="status"
-                                    value={formData.status}
-                                    onChange={handleChange}
-                                >
-                                    <option>Applied</option>
-                                    <option>Interview</option>
-                                    <option>Selected</option>
-                                    <option>Rejected</option>
-                                </select>
+                                <label className="field" htmlFor="application-status">
+                                    <span>Status</span>
+                                    <select
+                                        id="application-status"
+                                        name="status"
+                                        value={formData.status}
+                                        onChange={handleChange}
+                                    >
+                                        <option>Applied</option>
+                                        <option>Interview</option>
+                                        <option>Selected</option>
+                                        <option>Rejected</option>
+                                    </select>
+                                </label>
 
-                                <input
-                                    type="url"
-                                    name="jobLink"
-                                    placeholder="Job Link"
-                                    value={formData.jobLink}
-                                    onChange={handleChange}
-                                />
+                                <label className="field" htmlFor="job-link">
+                                    <span>Job link</span>
+                                    <input
+                                        id="job-link"
+                                        type="url"
+                                        name="jobLink"
+                                        value={formData.jobLink}
+                                        onChange={handleChange}
+                                    />
+                                </label>
 
-                                <textarea
-                                    name="notes"
-                                    placeholder="Additional Notes"
-                                    value={formData.notes}
-                                    onChange={handleChange}
-                                />
+                                <label className="field field--full" htmlFor="notes">
+                                    <span>Notes</span>
+                                    <textarea
+                                        id="notes"
+                                        name="notes"
+                                        value={formData.notes}
+                                        onChange={handleChange}
+                                    />
+                                </label>
                             </div>
 
                             <button
                                 type="submit"
-                                className="submit-btn"
+                                className="btn btn-primary"
                                 disabled={isSubmitting || deletingJobId !== null}
                             >
                                 {isSubmitting
@@ -372,98 +444,127 @@ function App() {
                 )}
 
                 <div className="stats-grid">
-                    <div className="stat-card">
+                    <article className="stat-card stat-card--total">
                         <h3>Total Applications</h3>
                         <p>{totalJobs}</p>
-                    </div>
+                    </article>
 
-                    <div className="stat-card">
+                    <article className="stat-card stat-card--applied">
                         <h3>Applied</h3>
                         <p>{appliedJobs}</p>
-                    </div>
+                    </article>
 
-                    <div className="stat-card">
+                    <article className="stat-card stat-card--interview">
                         <h3>Interviews</h3>
                         <p>{interviewJobs}</p>
-                    </div>
+                    </article>
 
-                    <div className="stat-card">
+                    <article className="stat-card stat-card--selected">
                         <h3>Selected</h3>
                         <p>{selectedJobs}</p>
-                    </div>
+                    </article>
 
-                    <div className="stat-card">
+                    <article className="stat-card stat-card--rejected">
                         <h3>Rejected</h3>
                         <p>{rejectedJobs}</p>
-                    </div>
+                    </article>
                 </div>
 
-                <section className="applications-section">
-                    <h2>Recent Applications</h2>
+                <section className="applications-section" aria-labelledby="applications-title">
+                    <div className="section-heading">
+                        <div>
+                            <p className="section-eyebrow">Your opportunities</p>
+                            <h2 id="applications-title">Recent Applications</h2>
+                        </div>
+                    </div>
 
-                    {loading && <p>Loading applications...</p>}
-                    {error && <p className="error">{error}</p>}
+                    {loading && <p className="loading-state" role="status">Loading applications...</p>}
+                    {error && <p className="notice notice--error" role="alert">{error}</p>}
 
                     {!loading && !error && jobs.length === 0 && (
-                        <p>No job applications found. Add your first application!</p>
+                        <p className="empty-state">No job applications found. Add your first application!</p>
                     )}
 
-                    <div className="form-grid">
-                        <input
-                            type="search"
-                            aria-label="Search applications by company"
-                            placeholder="Search by company name"
-                            value={companySearch}
-                            onChange={event => setCompanySearch(event.target.value)}
-                        />
-                        <select
-                            aria-label="Filter applications by status"
-                            value={statusFilter}
-                            onChange={event => setStatusFilter(event.target.value)}
-                        >
-                            <option>All</option>
-                            <option>Applied</option>
-                            <option>Interview</option>
-                            <option>Selected</option>
-                            <option>Rejected</option>
-                        </select>
+                    <div className="filter-bar">
+                        <label className="field" htmlFor="company-search">
+                            <span>Search by company</span>
+                            <input
+                                id="company-search"
+                                type="search"
+                                placeholder="Enter a company name"
+                                value={companySearch}
+                                onChange={event => setCompanySearch(event.target.value)}
+                            />
+                        </label>
+                        <label className="field" htmlFor="status-filter">
+                            <span>Filter by status</span>
+                            <select
+                                id="status-filter"
+                                value={statusFilter}
+                                onChange={event => setStatusFilter(event.target.value)}
+                            >
+                                <option>All</option>
+                                <option>Applied</option>
+                                <option>Interview</option>
+                                <option>Selected</option>
+                                <option>Rejected</option>
+                            </select>
+                        </label>
                     </div>
 
                     {!loading && !error && jobs.length > 0 && filteredJobs.length === 0 && (
-                        <p>No applications match your search and status filter.</p>
+                        <p className="empty-state">No applications match your search and status filter.</p>
                     )}
 
                     <div className="job-list">
                         {filteredJobs.map(job => (
-                            <div className="job-card" key={job._id}>
-                                <h3>{job.companyName}</h3>
-                                <p>{job.jobRole}</p>
-                                <p>{job.location}</p>
-                                <p>{job.jobType}</p>
-                                <p>{job.salary}</p>
+                            <article className="job-card" key={job._id}>
+                                <div className="job-card-heading">
+                                    <div>
+                                        <h3>{job.companyName}</h3>
+                                        <p className="job-role">{job.jobRole}</p>
+                                    </div>
+                                    <span className={`status status--${job.status.toLowerCase()}`}>
+                                        {job.status}
+                                    </span>
+                                </div>
 
-                                <span className="status">
-                                    {job.status}
-                                </span>
-                                <div>
+                                <div className="job-details">
+                                    <p className="job-detail">
+                                        <span>Location</span>
+                                        {job.location || "Not specified"}
+                                    </p>
+                                    <p className="job-detail">
+                                        <span>Job type</span>
+                                        {job.jobType}
+                                    </p>
+                                    <p className="job-detail">
+                                        <span>Salary</span>
+                                        {job.salary || "Not specified"}
+                                    </p>
+                                </div>
+
+                                <div className="job-actions">
                                     <button
                                         type="button"
-                                        className="add-btn"
+                                        className="btn btn-secondary"
                                         onClick={() => handleEdit(job)}
                                         disabled={isSubmitting || deletingJobId !== null}
+                                        aria-label={`Edit ${job.companyName} application`}
                                     >
                                         Edit
                                     </button>
                                     <button
                                         type="button"
-                                        className="submit-btn"
+                                        className="btn btn-danger"
                                         onClick={() => handleDelete(job)}
                                         disabled={isSubmitting || deletingJobId !== null}
+                                        aria-label={`Delete ${job.companyName} application`}
                                     >
                                         {deletingJobId === job._id ? "Deleting..." : "Delete"}
                                     </button>
                                 </div>
-                            </div>
+                            </article>
                         ))}
                     </div>
                 </section>

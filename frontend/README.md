@@ -1,16 +1,61 @@
-# React + Vite
+# JobTrack frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The JobTrack frontend is a React dashboard for adding, viewing, editing, and deleting job applications. It displays application totals, supports searching by company and filtering by status, and communicates with the backend API.
 
-Currently, two official plugins are available:
+## Technologies
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React
+- Vite
+- JavaScript
+- Axios
+- CSS
 
-## React Compiler
+## Folder structure
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```text
+frontend/
+  index.html
+  package.json
+  vite.config.js
+  public/
+    favicon.svg
+    icons.svg
+  src/
+    App.jsx
+    App.css
+    index.css
+    main.jsx
+    services/
+      api.js
+    assets/
+      hero.png
+      react.svg
+      vite.svg
+```
 
-## Expanding the ESLint configuration
+## Prerequisites
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- Node.js and npm, with a Node.js version supported by Vite 8.
+- The JobTrack backend running locally and configured to connect to MongoDB.
+
+## Install and run locally
+
+From the `frontend/` directory:
+
+```bash
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. The frontend calls the API at `http://localhost:5000/api`, as configured in `src/services/api.js`. Start and configure the backend before using application data.
+
+## Build and lint
+
+From the `frontend/` directory:
+
+```bash
+npm run build
+npm run lint
+```
+
+For complete project setup, including backend and MongoDB configuration, see the project-root [`README.md`](../README.md).
