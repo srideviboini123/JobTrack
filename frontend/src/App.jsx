@@ -1,122 +1,414 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+
+import { useEffect, useRef, useState } from "react";
+import API from "./services/api";
+import "./App.css";
+
+const createEmptyFormData = () => ({
+    companyName: "",
+    jobRole: "",
+    location: "",
+    jobType: "Full-time",
+    experience: "Fresher",
+    salary: "",
+    appliedDate: new Date().toISOString().split("T")[0],
+    status: "Applied",
+    jobLink: "",
+    notes: ""
+});
 
 function App() {
-  const [count, setCount] = useState(0)
+    const [jobs, setJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [showForm, setShowForm] = useState(false);
+    const [editingJobId, setEditingJobId] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [deletingJobId, setDeletingJobId] = useState(null);
+    const [submitMessage, setSubmitMessage] = useState(null);
+    const mutationInProgress = useRef(false);
+    const [formData, setFormData] = useState(createEmptyFormData);
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    // Fetch job applications
+    const fetchJobs = async () => {
+        try {
+            const response = await API.get("/jobs");
+            setJobs(response.data.data);
+            setError("");
+            return true;
+        } catch (error) {
+            setError("Unable to load job applications.");
+            console.error(error);
+            return false;
+        } finally {
+            setLoading(false);
+        }
+    };
 
-      <div className="ticks"></div>
+    useEffect(() => {
+        fetchJobs();
+    }, []);
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+    // Handle form input changes
+    const handleChange = (e) => {
+        const { name, value } = e.target;
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        setFormData(previousData => ({
+            ...previousData,
+            [name]: value
+        }));
+    };
+
+    const handleFormToggle = () => {
+        if (showForm) {
+            setShowForm(false);
+            setEditingJobId(null);
+            setFormData(createEmptyFormData());
+            return;
+        }
+
+        setSubmitMessage(null);
+        setFormData(createEmptyFormData());
+        setEditingJobId(null);
+        setShowForm(true);
+    };
+
+    const handleEdit = (job) => {
+        setFormData({
+            companyName: job.companyName || "",
+            jobRole: job.jobRole || "",
+            location: job.location || "",
+            jobType: job.jobType || "Full-time",
+            experience: job.experience || "Fresher",
+            salary: job.salary || "",
+            appliedDate: job.appliedDate
+                ? new Date(job.appliedDate).toISOString().split("T")[0]
+                : new Date().toISOString().split("T")[0],
+            status: job.status || "Applied",
+            jobLink: job.jobLink || "",
+            notes: job.notes || ""
+        });
+        setEditingJobId(job._id);
+        setSubmitMessage(null);
+        setShowForm(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        if (mutationInProgress.current) {
+            return;
+        }
+
+        mutationInProgress.current = true;
+        setIsSubmitting(true);
+        setSubmitMessage(null);
+        const isEditing = Boolean(editingJobId);
+
+        try {
+            if (isEditing) {
+                await API.put(`/jobs/${editingJobId}`, formData);
+            } else {
+                await API.post("/jobs", formData);
+            }
+
+            const jobsRefreshed = await fetchJobs();
+
+            setSubmitMessage({
+                type: jobsRefreshed ? "success" : "error",
+                text: jobsRefreshed
+                    ? `Job application ${isEditing ? "updated" : "added"} successfully.`
+                    : `Application ${isEditing ? "updated" : "added"}, but the dashboard could not be refreshed.`
+            });
+
+            setFormData(createEmptyFormData());
+            setEditingJobId(null);
+            setShowForm(false);
+        } catch (error) {
+            setSubmitMessage({
+                type: "error",
+                text: error.response?.data?.message ||
+                    `Unable to ${isEditing ? "update" : "add"} job application.`
+            });
+        } finally {
+            mutationInProgress.current = false;
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleDelete = async (job) => {
+        if (mutationInProgress.current) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `Delete the application for ${job.companyName} - ${job.jobRole}?`
+        );
+        if (!confirmed) {
+            return;
+        }
+
+        mutationInProgress.current = true;
+        setDeletingJobId(job._id);
+        setSubmitMessage(null);
+
+        try {
+            await API.delete(`/jobs/${job._id}`);
+            const jobsRefreshed = await fetchJobs();
+
+            setSubmitMessage({
+                type: jobsRefreshed ? "success" : "error",
+                text: jobsRefreshed
+                    ? "Job application deleted successfully."
+                    : "Application deleted, but the dashboard could not be refreshed."
+            });
+        } catch (error) {
+            setSubmitMessage({
+                type: "error",
+                text: error.response?.data?.message ||
+                    "Unable to delete job application."
+            });
+        } finally {
+            mutationInProgress.current = false;
+            setDeletingJobId(null);
+        }
+    };
+
+    // Dashboard statistics
+    const totalJobs = jobs.length;
+
+    const appliedJobs = jobs.filter(
+        job => job.status === "Applied"
+    ).length;
+
+    const interviewJobs = jobs.filter(
+        job => job.status === "Interview"
+    ).length;
+
+    const selectedJobs = jobs.filter(
+        job => job.status === "Selected"
+    ).length;
+
+    const rejectedJobs = jobs.filter(
+        job => job.status === "Rejected"
+    ).length;
+
+    return (
+        <div className="app">
+            <header className="header">
+                <h1>JobTrack</h1>
+                <p>Job Application Management System</p>
+            </header>
+
+            <main className="container">
+                <div className="dashboard-heading">
+                    <div>
+                        <h2>Dashboard</h2>
+                        <p className="subtitle">
+                            Track and manage your job applications
+                        </p>
+                    </div>
+
+                    <button
+                        className="add-btn"
+                        onClick={handleFormToggle}
+                        disabled={isSubmitting || deletingJobId !== null}
+                    >
+                        {showForm ? "Close Form" : "+ Add Application"}
+                    </button>
+                </div>
+
+                {submitMessage && (
+                    <p
+                        className={submitMessage.type === "error" ? "error" : "success"}
+                        role={submitMessage.type === "error" ? "alert" : "status"}
+                    >
+                        {submitMessage.text}
+                    </p>
+                )}
+
+                {showForm && (
+                    <section className="form-section">
+                        <h2>{editingJobId ? "Edit Job Application" : "Add Job Application"}</h2>
+
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-grid">
+                                <input
+                                    type="text"
+                                    name="companyName"
+                                    placeholder="Company Name *"
+                                    value={formData.companyName}
+                                    onChange={handleChange}
+                                    required
+                                />
+
+                                <input
+                                    type="text"
+                                    name="jobRole"
+                                    placeholder="Job Role *"
+                                    value={formData.jobRole}
+                                    onChange={handleChange}
+                                    required
+                                />
+
+                                <input
+                                    type="text"
+                                    name="location"
+                                    placeholder="Location"
+                                    value={formData.location}
+                                    onChange={handleChange}
+                                />
+
+                                <select
+                                    name="jobType"
+                                    value={formData.jobType}
+                                    onChange={handleChange}
+                                >
+                                    <option>Full-time</option>
+                                    <option>Part-time</option>
+                                    <option>Internship</option>
+                                    <option>Contract</option>
+                                </select>
+
+                                <input
+                                    type="text"
+                                    name="experience"
+                                    placeholder="Experience"
+                                    value={formData.experience}
+                                    onChange={handleChange}
+                                />
+
+                                <input
+                                    type="text"
+                                    name="salary"
+                                    placeholder="Salary (e.g. 3.5 LPA)"
+                                    value={formData.salary}
+                                    onChange={handleChange}
+                                />
+
+                                <input
+                                    type="date"
+                                    name="appliedDate"
+                                    value={formData.appliedDate}
+                                    onChange={handleChange}
+                                />
+
+                                <select
+                                    name="status"
+                                    value={formData.status}
+                                    onChange={handleChange}
+                                >
+                                    <option>Applied</option>
+                                    <option>Interview</option>
+                                    <option>Selected</option>
+                                    <option>Rejected</option>
+                                </select>
+
+                                <input
+                                    type="url"
+                                    name="jobLink"
+                                    placeholder="Job Link"
+                                    value={formData.jobLink}
+                                    onChange={handleChange}
+                                />
+
+                                <textarea
+                                    name="notes"
+                                    placeholder="Additional Notes"
+                                    value={formData.notes}
+                                    onChange={handleChange}
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="submit-btn"
+                                disabled={isSubmitting || deletingJobId !== null}
+                            >
+                                {isSubmitting
+                                    ? "Saving..."
+                                    : `${editingJobId ? "Update" : "Save"} Application`}
+                            </button>
+                        </form>
+                    </section>
+                )}
+
+                <div className="stats-grid">
+                    <div className="stat-card">
+                        <h3>Total Applications</h3>
+                        <p>{totalJobs}</p>
+                    </div>
+
+                    <div className="stat-card">
+                        <h3>Applied</h3>
+                        <p>{appliedJobs}</p>
+                    </div>
+
+                    <div className="stat-card">
+                        <h3>Interviews</h3>
+                        <p>{interviewJobs}</p>
+                    </div>
+
+                    <div className="stat-card">
+                        <h3>Selected</h3>
+                        <p>{selectedJobs}</p>
+                    </div>
+
+                    <div className="stat-card">
+                        <h3>Rejected</h3>
+                        <p>{rejectedJobs}</p>
+                    </div>
+                </div>
+
+                <section className="applications-section">
+                    <h2>Recent Applications</h2>
+
+                    {loading && <p>Loading applications...</p>}
+                    {error && <p className="error">{error}</p>}
+
+                    {!loading && !error && jobs.length === 0 && (
+                        <p>No job applications found. Add your first application!</p>
+                    )}
+
+                    <div className="job-list">
+                        {jobs.map(job => (
+                            <div className="job-card" key={job._id}>
+                                <h3>{job.companyName}</h3>
+                                <p>{job.jobRole}</p>
+                                <p>{job.location}</p>
+                                <p>{job.jobType}</p>
+                                <p>{job.salary}</p>
+
+                                <span className="status">
+                                    {job.status}
+                                </span>
+                                <div>
+                                    <button
+                                        type="button"
+                                        className="add-btn"
+                                        onClick={() => handleEdit(job)}
+                                        disabled={isSubmitting || deletingJobId !== null}
+                                    >
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="submit-btn"
+                                        onClick={() => handleDelete(job)}
+                                        disabled={isSubmitting || deletingJobId !== null}
+                                    >
+                                        {deletingJobId === job._id ? "Deleting..." : "Delete"}
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            </main>
+        </div>
+    );
 }
 
-export default App
+export default App;
+
+
