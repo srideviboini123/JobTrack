@@ -20,6 +20,8 @@ function App() {
     const [jobs, setJobs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [companySearch, setCompanySearch] = useState("");
+    const [statusFilter, setStatusFilter] = useState("All");
     const [showForm, setShowForm] = useState(false);
     const [editingJobId, setEditingJobId] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -192,6 +194,15 @@ function App() {
     const rejectedJobs = jobs.filter(
         job => job.status === "Rejected"
     ).length;
+
+    const filteredJobs = jobs.filter(job => {
+        const matchesCompany = job.companyName
+            .toLowerCase()
+            .includes(companySearch.trim().toLowerCase());
+        const matchesStatus = statusFilter === "All" || job.status === statusFilter;
+
+        return matchesCompany && matchesStatus;
+    });
 
     return (
         <div className="app">
@@ -370,8 +381,33 @@ function App() {
                         <p>No job applications found. Add your first application!</p>
                     )}
 
+                    <div className="form-grid">
+                        <input
+                            type="search"
+                            aria-label="Search applications by company"
+                            placeholder="Search by company name"
+                            value={companySearch}
+                            onChange={event => setCompanySearch(event.target.value)}
+                        />
+                        <select
+                            aria-label="Filter applications by status"
+                            value={statusFilter}
+                            onChange={event => setStatusFilter(event.target.value)}
+                        >
+                            <option>All</option>
+                            <option>Applied</option>
+                            <option>Interview</option>
+                            <option>Selected</option>
+                            <option>Rejected</option>
+                        </select>
+                    </div>
+
+                    {!loading && !error && jobs.length > 0 && filteredJobs.length === 0 && (
+                        <p>No applications match your search and status filter.</p>
+                    )}
+
                     <div className="job-list">
-                        {jobs.map(job => (
+                        {filteredJobs.map(job => (
                             <div className="job-card" key={job._id}>
                                 <h3>{job.companyName}</h3>
                                 <p>{job.jobRole}</p>
