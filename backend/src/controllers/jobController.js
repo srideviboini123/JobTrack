@@ -1,6 +1,32 @@
 
 const Job = require("../models/Job");
 
+const sendMutationError = (res, error) => {
+    if (error.name === "ValidationError") {
+        return res.status(400).json({
+            success: false,
+            message: "Please correct the invalid application details.",
+            errors: Object.values(error.errors).map(fieldError => ({
+                field: fieldError.path,
+                message: fieldError.message
+            }))
+        });
+    }
+
+    if (error.name === "CastError") {
+        return res.status(400).json({
+            success: false,
+            message: `Invalid value for ${error.path}.`
+        });
+    }
+
+    console.error("Job application mutation failed:", error);
+    return res.status(500).json({
+        success: false,
+        message: "Unable to save the job application due to a server error."
+    });
+};
+
 // 1. Add a new job application
 const createJob = async (req, res) => {
     try {
@@ -12,10 +38,7 @@ const createJob = async (req, res) => {
             data: job
         });
     } catch (error) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return sendMutationError(res, error);
     }
 };
 
@@ -83,10 +106,7 @@ const updateJob = async (req, res) => {
             data: job
         });
     } catch (error) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        return sendMutationError(res, error);
     }
 };
 

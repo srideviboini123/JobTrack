@@ -102,6 +102,28 @@ function App() {
             return;
         }
 
+        const submissionData = {
+            ...formData,
+            companyName: formData.companyName.trim(),
+            jobRole: formData.jobRole.trim(),
+            jobLink: formData.jobLink.trim()
+        };
+        const missingRequiredFields = [];
+
+        if (!submissionData.companyName) {
+            missingRequiredFields.push("company name");
+        }
+        if (!submissionData.jobRole) {
+            missingRequiredFields.push("job role");
+        }
+        if (missingRequiredFields.length > 0) {
+            setSubmitMessage({
+                type: "error",
+                text: `Please enter a ${missingRequiredFields.join(" and ")}.`
+            });
+            return;
+        }
+
         mutationInProgress.current = true;
         setIsSubmitting(true);
         setSubmitMessage(null);
@@ -109,9 +131,9 @@ function App() {
 
         try {
             if (isEditing) {
-                await API.put(`/jobs/${editingJobId}`, formData);
+                await API.put(`/jobs/${editingJobId}`, submissionData);
             } else {
-                await API.post("/jobs", formData);
+                await API.post("/jobs", submissionData);
             }
 
             const jobsRefreshed = await fetchJobs();
@@ -127,9 +149,14 @@ function App() {
             setEditingJobId(null);
             setShowForm(false);
         } catch (error) {
+            const fieldMessages = error.response?.data?.errors
+                ?.map(fieldError => fieldError.message)
+                .filter(Boolean);
             setSubmitMessage({
                 type: "error",
-                text: error.response?.data?.message ||
+                text: fieldMessages?.length
+                    ? fieldMessages.join(" ")
+                    : error.response?.data?.message ||
                     `Unable to ${isEditing ? "update" : "add"} job application.`
             });
         } finally {

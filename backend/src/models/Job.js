@@ -6,13 +6,21 @@ const jobSchema = new mongoose.Schema(
         companyName: {
             type: String,
             required: true,
-            trim: true
+            trim: true,
+            validate: {
+                validator: value => Boolean(value?.trim()),
+                message: "Company name is required."
+            }
         },
 
         jobRole: {
             type: String,
             required: true,
-            trim: true
+            trim: true,
+            validate: {
+                validator: value => Boolean(value?.trim()),
+                message: "Job role is required."
+            }
         },
 
         location: {
@@ -48,7 +56,22 @@ const jobSchema = new mongoose.Schema(
 
         jobLink: {
             type: String,
-            trim: true
+            trim: true,
+            validate: {
+                validator: value => {
+                    if (!value) {
+                        return true;
+                    }
+
+                    try {
+                        const url = new URL(value);
+                        return url.protocol === "http:" || url.protocol === "https:";
+                    } catch {
+                        return false;
+                    }
+                },
+                message: "Job link must be a valid HTTP or HTTPS URL."
+            }
         },
 
         notes: {
